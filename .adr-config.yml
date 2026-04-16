@@ -1,0 +1,10 @@
+adr_dir: doc/adr
+draft_dir: doc/adr/drafts
+min_confidence: 0.75
+notify: terminal
+classifier_model: claude-haiku-4-5-20251001
+drafter_model: claude-sonnet-4-6-20250514
+editor_on_promote: false
+min_new_messages: 4
+session_ttl_days: 7
+suggested_tags: []
