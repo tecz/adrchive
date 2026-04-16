@@ -157,9 +157,10 @@ def init(project: str, hooks: bool, mode: str):
     write_index(config)
     click.echo(f"Created {config.index_path}")
 
-    # Set up Claude Code hooks
+    # Set up Claude Code hooks and /adr skill
     if hooks:
         _setup_hooks(project_dir, mode)
+        _setup_skill(project_dir)
 
     click.echo("\nadrchive initialized.")
 
@@ -213,6 +214,25 @@ def _setup_hooks(project_dir: Path, mode: str) -> None:
 
     settings_file.write_text(json.dumps(existing, indent=2) + "\n")
     click.echo(f"Updated {settings_file} with Stop hook configuration ({mode} mode)")
+
+
+def _setup_skill(project_dir: Path) -> None:
+    """Install the /adr slash command skill into the project."""
+    skill_dir = project_dir / ".claude" / "skills" / "adr"
+    skill_dir.mkdir(parents=True, exist_ok=True)
+
+    # Source files bundled in the package
+    package_skill_dir = Path(__file__).parent / "skill"
+
+    for filename in ["SKILL.md", "drafter-instructions.md"]:
+        source = package_skill_dir / filename
+        target = skill_dir / filename
+        if target.is_file():
+            continue  # don't overwrite existing customizations
+        if source.is_file():
+            target.write_text(source.read_text())
+
+    click.echo(f"Installed /adr skill to {skill_dir}")
 
 
 # ---------------------------------------------------------------------------

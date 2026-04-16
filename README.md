@@ -105,7 +105,7 @@ Initialize adrchive for a project. Creates:
 - ADR section in `CLAUDE.md`
 - `doc/adr/INDEX.md`
 
-With `--hooks`: configures Claude Code's Stop hook in `.claude/settings.json`.
+With `--hooks`: configures Claude Code's Stop hook in `.claude/settings.json` and installs the `/adr` slash command to `.claude/skills/adr/`. Requires a Claude Code restart to take effect.
 - `--mode agent` (default): uses a Claude subagent — no API key required
 - `--mode command`: uses `adrchive auto` via shell script — requires `ANTHROPIC_API_KEY`
 

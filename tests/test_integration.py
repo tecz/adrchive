@@ -182,3 +182,37 @@ class TestInitWithHooksShared:
         assert result.exit_code == 0
         assert not (tmp_path / ".claude" / "hooks").exists()
         assert not (tmp_path / ".claude" / "settings.json").exists()
+
+
+class TestSkillInstallation:
+    def test_installs_skill_files(self, tmp_path):
+        runner = CliRunner()
+        result = runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks"])
+
+        assert result.exit_code == 0
+
+        skill_dir = tmp_path / ".claude" / "skills" / "adr"
+        assert (skill_dir / "SKILL.md").is_file()
+        assert (skill_dir / "drafter-instructions.md").is_file()
+
+        skill_content = (skill_dir / "SKILL.md").read_text()
+        assert "name: adr" in skill_content
+
+    def test_does_not_overwrite_customized_skill(self, tmp_path):
+        runner = CliRunner()
+        runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks"])
+
+        # User customizes the skill
+        skill_file = tmp_path / ".claude" / "skills" / "adr" / "SKILL.md"
+        skill_file.write_text("custom content")
+
+        # Run init again
+        runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks"])
+
+        assert skill_file.read_text() == "custom content"
+
+    def test_no_skill_without_hooks_flag(self, tmp_path):
+        runner = CliRunner()
+        runner.invoke(cli, ["init", "--project", str(tmp_path)])
+
+        assert not (tmp_path / ".claude" / "skills").exists()
