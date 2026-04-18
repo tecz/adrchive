@@ -11,10 +11,14 @@ status: draft
 date: YYYY-MM-DD (the date the decision was made)
 decision-makers: [list of people/tools involved]
 tags: [categorization tags, e.g., infrastructure, database, api]
-supersedes: [filenames of ADRs this replaces, empty list if none]
-links: [related ADRs with relationship type, empty list if none]
+supersedes: []
+links: []
 ---
 ```
+
+- `supersedes`: filenames of ADRs this replaces — use `[]` when none
+- `links`: related ADRs with relationship type — use `[]` when none
+- **Always use `[]` for empty arrays**, never bare keys or dashes
 
 ## Required Sections
 

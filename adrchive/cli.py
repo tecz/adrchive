@@ -73,7 +73,7 @@ If decisions WERE made:
 2. Read the existing doc/adr/INDEX.md to check for duplicates
 3. For each decision, create a draft ADR file in MADR 4.0 format:
    - YAML frontmatter: status: draft, date (today), decision-makers, tags, \
-supersedes (empty list), links (empty list)
+supersedes: [], links: [] (always use [] for empty arrays, never bare keys)
    - Sections: Context and Problem Statement, Considered Options, Decision Outcome \
 with Consequences
    - Use active voice, be concise and factual, focus on "why"
