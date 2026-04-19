@@ -5,10 +5,9 @@ import yaml
 
 from adrchive.linker import (
     add_link,
-    supersede,
     set_status,
+    supersede,
     validate_transition,
-    REVERSE_RELATIONS,
 )
 from adrchive.templates import parse_frontmatter
 
@@ -21,7 +20,8 @@ def _write_adr(path, title="Test ADR", status="accepted", links=None, supersedes
         "links": links or [],
         "supersedes": supersedes or [],
     }
-    content = f"---\n{yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()}\n---\n\n# {title}\n\nBody.\n"
+    fm_text = yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()
+    content = f"---\n{fm_text}\n---\n\n# {title}\n\nBody.\n"
     path.write_text(content)
 
 

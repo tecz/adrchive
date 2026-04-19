@@ -2,23 +2,25 @@
 
 import json
 
-from adrchive.classifier import classify, _parse_response, Decision
+from adrchive.classifier import _parse_response, classify
 from adrchive.config import Config
 from adrchive.transcript import Message
 
 
 class TestParseResponse:
     def test_parses_valid_json(self):
-        response = json.dumps({
-            "decisions": [
-                {
-                    "title": "Use Redis",
-                    "summary": "Chose Redis for caching",
-                    "confidence": 0.9,
-                    "criteria_matched": ["dependencies"],
-                }
-            ]
-        })
+        response = json.dumps(
+            {
+                "decisions": [
+                    {
+                        "title": "Use Redis",
+                        "summary": "Chose Redis for caching",
+                        "confidence": 0.9,
+                        "criteria_matched": ["dependencies"],
+                    }
+                ]
+            }
+        )
         decisions = _parse_response(response)
         assert len(decisions) == 1
         assert decisions[0].title == "Use Redis"
@@ -29,7 +31,9 @@ class TestParseResponse:
         assert _parse_response(response) == []
 
     def test_handles_code_fenced_json(self):
-        response = '```json\n{"decisions": [{"title": "X", "summary": "Y", "confidence": 0.8}]}\n```'
+        response = (
+            '```json\n{"decisions": [{"title": "X", "summary": "Y", "confidence": 0.8}]}\n```'
+        )
         decisions = _parse_response(response)
         assert len(decisions) == 1
         assert decisions[0].title == "X"
@@ -38,12 +42,14 @@ class TestParseResponse:
         assert _parse_response("not json at all") == []
 
     def test_handles_missing_fields(self):
-        response = json.dumps({
-            "decisions": [
-                {"title": "X"},  # missing summary and confidence
-                {"title": "Y", "summary": "Z", "confidence": 0.5},
-            ]
-        })
+        response = json.dumps(
+            {
+                "decisions": [
+                    {"title": "X"},  # missing summary and confidence
+                    {"title": "Y", "summary": "Z", "confidence": 0.5},
+                ]
+            }
+        )
         decisions = _parse_response(response)
         assert len(decisions) == 1  # first skipped, second parsed
         assert decisions[0].title == "Y"
@@ -55,12 +61,24 @@ class TestParseResponse:
         assert _parse_response(json.dumps({"other": "data"})) == []
 
     def test_multiple_decisions(self):
-        response = json.dumps({
-            "decisions": [
-                {"title": "A", "summary": "First", "confidence": 0.9, "criteria_matched": ["structural"]},
-                {"title": "B", "summary": "Second", "confidence": 0.7, "criteria_matched": ["dependencies"]},
-            ]
-        })
+        response = json.dumps(
+            {
+                "decisions": [
+                    {
+                        "title": "A",
+                        "summary": "First",
+                        "confidence": 0.9,
+                        "criteria_matched": ["structural"],
+                    },
+                    {
+                        "title": "B",
+                        "summary": "Second",
+                        "confidence": 0.7,
+                        "criteria_matched": ["dependencies"],
+                    },
+                ]
+            }
+        )
         decisions = _parse_response(response)
         assert len(decisions) == 2
 
@@ -68,12 +86,18 @@ class TestParseResponse:
 class TestClassify:
     def test_filters_by_confidence(self, mocker):
         mock_response = mocker.MagicMock()
-        mock_response.content = [mocker.MagicMock(text=json.dumps({
-            "decisions": [
-                {"title": "High", "summary": "High confidence", "confidence": 0.9},
-                {"title": "Low", "summary": "Low confidence", "confidence": 0.3},
-            ]
-        }))]
+        mock_response.content = [
+            mocker.MagicMock(
+                text=json.dumps(
+                    {
+                        "decisions": [
+                            {"title": "High", "summary": "High confidence", "confidence": 0.9},
+                            {"title": "Low", "summary": "Low confidence", "confidence": 0.3},
+                        ]
+                    }
+                )
+            )
+        ]
 
         mock_client = mocker.MagicMock()
         mock_client.messages.create.return_value = mock_response

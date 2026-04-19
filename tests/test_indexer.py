@@ -1,7 +1,5 @@
 """Tests for adrchive.indexer."""
 
-from datetime import date
-
 from adrchive.config import Config
 from adrchive.indexer import generate_index, write_index
 
@@ -11,13 +9,15 @@ def _write_adr(path, title, status="accepted", tags=None, links=None, adr_date="
     tags = tags or []
     links = links or []
     import yaml
+
     fm = {
         "status": status,
         "date": adr_date,
         "tags": tags,
         "links": links,
     }
-    content = f"---\n{yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()}\n---\n\n# {title}\n\nBody.\n"
+    fm_text = yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()
+    content = f"---\n{fm_text}\n---\n\n# {title}\n\nBody.\n"
     path.write_text(content)
 
 

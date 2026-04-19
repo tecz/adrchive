@@ -9,7 +9,9 @@ from adrchive.cli import cli
 from adrchive.templates import parse_frontmatter
 
 
-def _write_adr(path, title="Test ADR", status="accepted", links=None, tags=None, date_str="2026-04-16"):
+def _write_adr(
+    path, title="Test ADR", status="accepted", links=None, tags=None, date_str="2026-04-16"
+):
     fm = {
         "status": status,
         "date": date_str,
@@ -17,7 +19,8 @@ def _write_adr(path, title="Test ADR", status="accepted", links=None, tags=None,
         "links": links or [],
         "supersedes": [],
     }
-    content = f"---\n{yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()}\n---\n\n# {title}\n\nBody.\n"
+    fm_text = yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()
+    content = f"---\n{fm_text}\n---\n\n# {title}\n\nBody.\n"
     path.write_text(content)
 
 
@@ -110,7 +113,15 @@ class TestPromote:
 
         result = runner.invoke(
             cli,
-            ["promote", "--project", str(tmp_path), "--draft", "DRAFT-use-mongo.md", "--status", "rejected"],
+            [
+                "promote",
+                "--project",
+                str(tmp_path),
+                "--draft",
+                "DRAFT-use-mongo.md",
+                "--status",
+                "rejected",
+            ],
         )
 
         assert result.exit_code == 0
@@ -141,7 +152,10 @@ class TestPromote:
         )
 
         assert result.exit_code == 0
-        assert not (draft_dir / "DRAFT-use-postgres.md").exists() or not (draft_dir / "DRAFT-use-redis.md").exists()
+        assert (
+            not (draft_dir / "DRAFT-use-postgres.md").exists()
+            or not (draft_dir / "DRAFT-use-redis.md").exists()
+        )
 
 
 class TestIndex:
@@ -169,7 +183,15 @@ class TestStatus:
 
         result = runner.invoke(
             cli,
-            ["status", "--project", str(tmp_path), "--adr", "20260416-use-redis.md", "--set", "deprecated"],
+            [
+                "status",
+                "--project",
+                str(tmp_path),
+                "--adr",
+                "20260416-use-redis.md",
+                "--set",
+                "deprecated",
+            ],
         )
 
         assert result.exit_code == 0
@@ -185,7 +207,15 @@ class TestStatus:
 
         result = runner.invoke(
             cli,
-            ["status", "--project", str(tmp_path), "--adr", "20260416-use-redis.md", "--set", "accepted"],
+            [
+                "status",
+                "--project",
+                str(tmp_path),
+                "--adr",
+                "20260416-use-redis.md",
+                "--set",
+                "accepted",
+            ],
         )
 
         assert result.exit_code != 0
@@ -204,10 +234,15 @@ class TestLink:
         result = runner.invoke(
             cli,
             [
-                "link", "--project", str(tmp_path),
-                "--from", "20260416-use-redis.md",
-                "--to", "20260416-api-versioning.md",
-                "--type", "relates-to",
+                "link",
+                "--project",
+                str(tmp_path),
+                "--from",
+                "20260416-use-redis.md",
+                "--to",
+                "20260416-api-versioning.md",
+                "--type",
+                "relates-to",
             ],
         )
 
@@ -229,7 +264,17 @@ class TestLink:
 
         result = runner.invoke(
             cli,
-            ["link", "--project", str(tmp_path), "--from", "a.md", "--to", "b.md", "--type", "invented"],
+            [
+                "link",
+                "--project",
+                str(tmp_path),
+                "--from",
+                "a.md",
+                "--to",
+                "b.md",
+                "--type",
+                "invented",
+            ],
         )
 
         assert result.exit_code != 0
@@ -246,11 +291,13 @@ class TestAuto:
         transcript = tmp_path / "session.jsonl"
         transcript.write_text(json.dumps({"role": "user", "content": "hi"}) + "\n")
 
-        hook_input = json.dumps({
-            "session_id": "test-session",
-            "transcript_path": str(transcript),
-            "cwd": str(tmp_path),
-        })
+        hook_input = json.dumps(
+            {
+                "session_id": "test-session",
+                "transcript_path": str(transcript),
+                "cwd": str(tmp_path),
+            }
+        )
 
         result = runner.invoke(cli, ["auto", "--project", str(tmp_path)], input=hook_input)
         # Should exit cleanly (tier 1 gate: < 2KB delta)
@@ -270,11 +317,13 @@ class TestAuto:
         ]
         transcript.write_text("\n".join(lines) + "\n")
 
-        hook_input = json.dumps({
-            "session_id": "test-session-2",
-            "transcript_path": str(transcript),
-            "cwd": str(tmp_path),
-        })
+        hook_input = json.dumps(
+            {
+                "session_id": "test-session-2",
+                "transcript_path": str(transcript),
+                "cwd": str(tmp_path),
+            }
+        )
 
         result = runner.invoke(cli, ["auto", "--project", str(tmp_path)], input=hook_input)
         assert result.exit_code == 0
@@ -315,22 +364,28 @@ class TestAudit:
         (tmp_path / "package.json").write_text('{"dependencies": {"express": "^4.0"}}')
 
         # Mock gap identification
-        gaps_response = json.dumps({
-            "gaps": [{
-                "title": "Use Express Framework",
-                "description": "The project uses Express.js but there's no ADR.",
-                "suggested_questions": [
-                    "Why Express?",
-                    "What alternatives?",
-                ],
-            }]
-        })
+        gaps_response = json.dumps(
+            {
+                "gaps": [
+                    {
+                        "title": "Use Express Framework",
+                        "description": "The project uses Express.js but there's no ADR.",
+                        "suggested_questions": [
+                            "Why Express?",
+                            "What alternatives?",
+                        ],
+                    }
+                ]
+            }
+        )
         mock_gaps = mocker.MagicMock()
         mock_gaps.content = [mocker.MagicMock(text=gaps_response)]
 
         # Mock draft generation
         mock_draft = mocker.MagicMock()
-        mock_draft.content = [mocker.MagicMock(text="---\nstatus: draft\n---\n\n# Use Express\n\nBody.")]
+        mock_draft.content = [
+            mocker.MagicMock(text="---\nstatus: draft\n---\n\n# Use Express\n\nBody.")
+        ]
 
         mock_client = mocker.MagicMock()
         mock_client.messages.create.side_effect = [mock_gaps, mock_draft]
@@ -357,13 +412,17 @@ class TestAudit:
 
         (tmp_path / "Dockerfile").write_text("FROM python:3.12")
 
-        gaps_response = json.dumps({
-            "gaps": [{
-                "title": "Use Docker",
-                "description": "Uses Docker.",
-                "suggested_questions": ["Why?", "Alternatives?"],
-            }]
-        })
+        gaps_response = json.dumps(
+            {
+                "gaps": [
+                    {
+                        "title": "Use Docker",
+                        "description": "Uses Docker.",
+                        "suggested_questions": ["Why?", "Alternatives?"],
+                    }
+                ]
+            }
+        )
         mock_response = mocker.MagicMock()
         mock_response.content = [mocker.MagicMock(text=gaps_response)]
         mock_client = mocker.MagicMock()
@@ -383,8 +442,9 @@ class TestAudit:
 
 class TestSessionCleanup:
     def test_removes_stale_files(self, tmp_path, monkeypatch):
-        from adrchive.cli import _cleanup_stale_sessions, SESSION_STATE_DIR
         import time
+
+        from adrchive.cli import _cleanup_stale_sessions
 
         # Use a temporary session dir
         test_session_dir = tmp_path / "sessions"
@@ -396,6 +456,7 @@ class TestSessionCleanup:
         old_file.write_text('{"session_id": "old"}')
         old_mtime = time.time() - (10 * 86400)  # 10 days ago
         import os
+
         os.utime(old_file, (old_mtime, old_mtime))
 
         # Create a fresh file

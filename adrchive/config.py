@@ -7,7 +7,6 @@ from pathlib import Path
 
 import yaml
 
-
 DEFAULTS = {
     "adr_dir": "doc/adr",
     "draft_dir": "doc/adr/drafts",
@@ -26,15 +25,15 @@ CONFIG_FILENAME = ".adr-config.yml"
 
 @dataclass
 class Config:
-    adr_dir: str = DEFAULTS["adr_dir"]
-    draft_dir: str = DEFAULTS["draft_dir"]
-    min_confidence: float = DEFAULTS["min_confidence"]
-    notify: str = DEFAULTS["notify"]
-    classifier_model: str = DEFAULTS["classifier_model"]
-    drafter_model: str = DEFAULTS["drafter_model"]
-    editor_on_promote: bool = DEFAULTS["editor_on_promote"]
-    min_new_messages: int = DEFAULTS["min_new_messages"]
-    session_ttl_days: int = DEFAULTS["session_ttl_days"]
+    adr_dir: str = "doc/adr"
+    draft_dir: str = "doc/adr/drafts"
+    min_confidence: float = 0.75
+    notify: str = "terminal"
+    classifier_model: str = "claude-haiku-4-5-20251001"
+    drafter_model: str = "claude-sonnet-4-6-20250514"
+    editor_on_promote: bool = False
+    min_new_messages: int = 4
+    session_ttl_days: int = 7
     suggested_tags: list[str] = field(default_factory=list)
 
     # Resolved absolute paths (set by load_config)

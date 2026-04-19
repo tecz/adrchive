@@ -5,8 +5,6 @@ import json
 import yaml
 
 from adrchive.auditor import (
-    Gap,
-    GapResponse,
     _parse_gaps_response,
     get_existing_decisions,
     scan_codebase,
@@ -106,15 +104,17 @@ class TestGetExistingDecisions:
 
 class TestParseGapsResponse:
     def test_parses_valid_json(self):
-        response = json.dumps({
-            "gaps": [
-                {
-                    "title": "Use PostgreSQL",
-                    "description": "The codebase uses PostgreSQL.",
-                    "suggested_questions": ["Why PostgreSQL?", "What alternatives?"],
-                }
-            ]
-        })
+        response = json.dumps(
+            {
+                "gaps": [
+                    {
+                        "title": "Use PostgreSQL",
+                        "description": "The codebase uses PostgreSQL.",
+                        "suggested_questions": ["Why PostgreSQL?", "What alternatives?"],
+                    }
+                ]
+            }
+        )
         gaps = _parse_gaps_response(response)
         assert len(gaps) == 1
         assert gaps[0].title == "Use PostgreSQL"
@@ -132,22 +132,26 @@ class TestParseGapsResponse:
         assert _parse_gaps_response("not json") == []
 
     def test_handles_missing_fields(self):
-        response = json.dumps({
-            "gaps": [
-                {"title": "X"},  # missing description
-                {"title": "Y", "description": "Z"},
-            ]
-        })
+        response = json.dumps(
+            {
+                "gaps": [
+                    {"title": "X"},  # missing description
+                    {"title": "Y", "description": "Z"},
+                ]
+            }
+        )
         gaps = _parse_gaps_response(response)
         assert len(gaps) == 1
         assert gaps[0].title == "Y"
 
     def test_multiple_gaps(self):
-        response = json.dumps({
-            "gaps": [
-                {"title": "A", "description": "First", "suggested_questions": ["Q1"]},
-                {"title": "B", "description": "Second", "suggested_questions": ["Q2"]},
-            ]
-        })
+        response = json.dumps(
+            {
+                "gaps": [
+                    {"title": "A", "description": "First", "suggested_questions": ["Q1"]},
+                    {"title": "B", "description": "Second", "suggested_questions": ["Q2"]},
+                ]
+            }
+        )
         gaps = _parse_gaps_response(response)
         assert len(gaps) == 2

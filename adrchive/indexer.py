@@ -94,11 +94,7 @@ def _parse_entry(path: Path, *, is_draft: bool, adr_dir: Path) -> _Entry | None:
         entry_date = entry_date.isoformat()
     tags = fm.get("tags", []) or []
 
-    # Build relative path from the ADR directory
-    if is_draft:
-        relative_path = f"drafts/{path.name}"
-    else:
-        relative_path = path.name
+    relative_path = f"drafts/{path.name}" if is_draft else path.name
 
     # Check for superseded-by link
     superseded_by = None
@@ -143,9 +139,7 @@ def _render_index(
         lines.append("|------|----------|--------|------|")
         for e in active:
             tags_str = ", ".join(e.tags) if e.tags else ""
-            lines.append(
-                f"| {e.date} | [{e.title}]({e.relative_path}) | {e.status} | {tags_str} |"
-            )
+            lines.append(f"| {e.date} | [{e.title}]({e.relative_path}) | {e.status} | {tags_str} |")
     else:
         lines.append("No active decisions recorded yet.")
     lines.append("")
@@ -162,9 +156,7 @@ def _render_index(
                 # Try to make a link
                 replaced_name = e.superseded_by.removesuffix(".md")
                 replaced = f"[{replaced_name}]({e.superseded_by})"
-            lines.append(
-                f"| {e.date} | [{e.title}]({e.relative_path}) | {e.status} | {replaced} |"
-            )
+            lines.append(f"| {e.date} | [{e.title}]({e.relative_path}) | {e.status} | {replaced} |")
         lines.append("")
 
     # Pending drafts

@@ -10,7 +10,6 @@ import anthropic
 from adrchive.config import Config
 from adrchive.templates import parse_frontmatter
 
-
 # ---------------------------------------------------------------------------
 # Scan targets — files/patterns that signal architectural decisions
 # ---------------------------------------------------------------------------
@@ -88,11 +87,13 @@ def scan_codebase(project_dir: Path) -> list[ScanResult]:
             except OSError:
                 continue
 
-            results.append(ScanResult(
-                path=match,
-                description=description,
-                excerpt=excerpt,
-            ))
+            results.append(
+                ScanResult(
+                    path=match,
+                    description=description,
+                    excerpt=excerpt,
+                )
+            )
 
     return results
 
@@ -166,7 +167,7 @@ Respond with a JSON object:
   "gaps": [
     {
       "title": "Use PostgreSQL for Persistence",
-      "description": "The codebase uses PostgreSQL as its primary database, but there's no ADR documenting why this was chosen over alternatives.",
+      "description": "PostgreSQL is the primary database but there's no ADR documenting why.",
       "suggested_questions": [
         "Why did you choose PostgreSQL over alternatives like MySQL or MongoDB?",
         "What alternatives did you evaluate?",
@@ -193,12 +194,11 @@ def identify_gaps(
 
     # Build context for the API
     files_context = "\n\n".join(
-        f"### {r.path.name} ({r.description})\n```\n{r.excerpt}\n```"
-        for r in scan_results
+        f"### {r.path.name} ({r.description})\n```\n{r.excerpt}\n```" for r in scan_results
     )
 
-    existing_context = "None" if not existing_decisions else "\n".join(
-        f"- {d}" for d in existing_decisions
+    existing_context = (
+        "None" if not existing_decisions else "\n".join(f"- {d}" for d in existing_decisions)
     )
 
     user_message = (
@@ -215,7 +215,7 @@ def identify_gaps(
         messages=[{"role": "user", "content": user_message}],
     )
 
-    return _parse_gaps_response(response.content[0].text)
+    return _parse_gaps_response(response.content[0].text)  # type: ignore[union-attr]
 
 
 def _parse_gaps_response(text: str) -> list[Gap]:
@@ -225,7 +225,7 @@ def _parse_gaps_response(text: str) -> list[Gap]:
     text = text.strip()
     if text.startswith("```"):
         lines = text.split("\n")
-        lines = [l for l in lines if not l.strip().startswith("```")]
+        lines = [line for line in lines if not line.strip().startswith("```")]
         text = "\n".join(lines)
 
     try:
@@ -239,11 +239,13 @@ def _parse_gaps_response(text: str) -> list[Gap]:
     gaps = []
     for item in data["gaps"]:
         try:
-            gaps.append(Gap(
-                title=item["title"],
-                description=item["description"],
-                suggested_questions=item.get("suggested_questions", []),
-            ))
+            gaps.append(
+                Gap(
+                    title=item["title"],
+                    description=item["description"],
+                    suggested_questions=item.get("suggested_questions", []),
+                )
+            )
         except (KeyError, TypeError):
             continue
 
@@ -259,8 +261,7 @@ def draft_from_responses(
 
     # Build a rich summary from the Q&A
     qa_context = "\n".join(
-        f"Q: {question}\nA: {answer}"
-        for question, answer in response.answers.items()
+        f"Q: {question}\nA: {answer}" for question, answer in response.answers.items()
     )
 
     summary = f"{response.gap.description}\n\nDeveloper context:\n{qa_context}"

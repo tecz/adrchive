@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from adrchive.templates import ADRData, render_full, render_minimal, parse_frontmatter
+from adrchive.templates import ADRData, parse_frontmatter, render_full, render_minimal
 
 
 class TestRenderFull:
