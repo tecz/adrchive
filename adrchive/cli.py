@@ -6,6 +6,7 @@ import json
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import click
 import yaml
@@ -14,7 +15,7 @@ from adrchive.config import CONFIG_FILENAME, DEFAULTS, Config, load_config
 
 
 @click.group()
-def cli():
+def cli() -> None:
     """adrchive — AI-powered ADR generator for Claude Code."""
 
 
@@ -113,15 +114,17 @@ exec adrchive auto --project "$CLAUDE_PROJECT_DIR" < /dev/stdin
 
 
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
 @click.option("--hooks", is_flag=True, default=False, help="Also set up Claude Code Stop hook.")
 @click.option(
     "--mode",
     type=click.Choice(["agent", "command"]),
     default="agent",
-    help="Hook mode: 'agent' (default, uses Claude — no API key) or 'command' (requires ANTHROPIC_API_KEY).",
+    help="Hook mode: 'agent' (default, no API key) or 'command' (requires ANTHROPIC_API_KEY).",
 )
-def init(project: str, hooks: bool, mode: str):
+def init(project: str, hooks: bool, mode: str) -> None:
     """Initialize adrchive for a project."""
     project_dir = Path(project).resolve()
     config = load_config(project_dir)
@@ -154,6 +157,7 @@ def init(project: str, hooks: bool, mode: str):
 
     # Generate empty index
     from adrchive.indexer import write_index
+
     write_index(config)
     click.echo(f"Created {config.index_path}")
 
@@ -203,7 +207,10 @@ def _setup_hooks(project_dir: Path, mode: str) -> None:
         # Check if adrchive hook is already configured
         for entry in existing_hooks["Stop"]:
             for h in entry.get("hooks", []):
-                if "adrchive" in h.get("command", "") or "architectural decision" in h.get("prompt", "").lower():
+                if (
+                    "adrchive" in h.get("command", "")
+                    or "architectural decision" in h.get("prompt", "").lower()
+                ):
                     click.echo("Stop hook already configured — skipped.")
                     return
 
@@ -239,9 +246,12 @@ def _setup_skill(project_dir: Path) -> None:
 # auto
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", required=True, type=click.Path(exists=True), help="Project root directory.")
-def auto(project: str):
+@click.option(
+    "--project", required=True, type=click.Path(exists=True), help="Project root directory."
+)
+def auto(project: str) -> None:
     """Classify session transcript and draft ADRs (called by Stop hook)."""
     from adrchive.classifier import classify
     from adrchive.drafter import draft_and_save
@@ -299,8 +309,7 @@ def auto(project: str):
     # Draft ADRs
     # Build transcript context from recent conversation
     transcript_context = "\n\n".join(
-        f"{'USER' if m.role == 'user' else 'ASSISTANT'}: {m.content}"
-        for m in conversation_messages
+        f"{'USER' if m.role == 'user' else 'ASSISTANT'}: {m.content}" for m in conversation_messages
     )
 
     created = []
@@ -321,7 +330,7 @@ def auto(project: str):
     write_index(config)
 
     if len(created) == 1:
-        click.echo(f"[adrchive] 1 architectural decision detected and drafted.")
+        click.echo("[adrchive] 1 architectural decision detected and drafted.")
     else:
         click.echo(f"[adrchive] {len(created)} architectural decisions detected and drafted.")
 
@@ -330,11 +339,16 @@ def auto(project: str):
 # draft
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
-@click.option("--transcript", type=click.Path(exists=True), help="Path to session transcript .jsonl.")
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
+@click.option(
+    "--transcript", type=click.Path(exists=True), help="Path to session transcript .jsonl."
+)
 @click.option("--summary", type=str, help="Decision summary (skips transcript analysis).")
-def draft(project: str, transcript: str | None, summary: str | None):
+def draft(project: str, transcript: str | None, summary: str | None) -> None:
     """Manually draft an ADR — skips classification."""
     from adrchive.drafter import draft_and_save
     from adrchive.indexer import write_index
@@ -351,20 +365,23 @@ def draft(project: str, transcript: str | None, summary: str | None):
     elif transcript:
         # Parse transcript and use it as context
         from adrchive.transcript import parse_transcript
+
         messages, _ = parse_transcript(Path(transcript))
         conversation = [m for m in messages if m.is_conversation]
         if not conversation:
             click.echo("No conversation messages found in transcript.", err=True)
             sys.exit(1)
         transcript_context = "\n\n".join(
-            f"{'USER' if m.role == 'user' else 'ASSISTANT'}: {m.content}"
-            for m in conversation
+            f"{'USER' if m.role == 'user' else 'ASSISTANT'}: {m.content}" for m in conversation
         )
         title = "Untitled Decision"
         summary = "Decision extracted from transcript."
     else:
         # Try to find the most recent transcript
-        click.echo("No --transcript or --summary provided. Use --summary to describe the decision.", err=True)
+        click.echo(
+            "No --transcript or --summary provided. Use --summary to describe the decision.",
+            err=True,
+        )
         sys.exit(1)
 
     filepath = draft_and_save(
@@ -381,11 +398,20 @@ def draft(project: str, transcript: str | None, summary: str | None):
 # promote
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
 @click.option("--draft", "draft_name", type=str, help="Specific draft filename to promote.")
-@click.option("--status", "target_status", type=click.Choice(["accepted", "rejected"]), default="accepted", help="Status to assign.")
-def promote(project: str, draft_name: str | None, target_status: str):
+@click.option(
+    "--status",
+    "target_status",
+    type=click.Choice(["accepted", "rejected"]),
+    default="accepted",
+    help="Status to assign.",
+)
+def promote(project: str, draft_name: str | None, target_status: str) -> None:
     """Promote a draft to the canonical ADR directory."""
     from adrchive.indexer import write_index
     from adrchive.naming import promoted_filename, resolve_collision
@@ -438,6 +464,7 @@ def promote(project: str, draft_name: str | None, target_status: str):
     if isinstance(decision_date, str):
         try:
             from datetime import date as date_type
+
             parts = decision_date.split("-")
             decision_date = date_type(int(parts[0]), int(parts[1]), int(parts[2]))
         except (ValueError, IndexError):
@@ -453,6 +480,7 @@ def promote(project: str, draft_name: str | None, target_status: str):
     # Update frontmatter
     fm["status"] = target_status
     import yaml as _yaml
+
     fm_text = _yaml.dump(fm, default_flow_style=None, sort_keys=False).rstrip()
     new_content = f"---\n{fm_text}\n---\n\n{body}\n"
 
@@ -468,9 +496,12 @@ def promote(project: str, draft_name: str | None, target_status: str):
 # index
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
-def index(project: str):
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
+def index(project: str) -> None:
     """Regenerate INDEX.md."""
     from adrchive.indexer import write_index
 
@@ -484,11 +515,14 @@ def index(project: str):
 # status
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
 @click.option("--adr", "adr_name", required=True, type=str, help="ADR filename.")
 @click.option("--set", "target_status", required=True, type=str, help="New status.")
-def status(project: str, adr_name: str, target_status: str):
+def status(project: str, adr_name: str, target_status: str) -> None:
     """Change the status of an ADR."""
     from adrchive.indexer import write_index
     from adrchive.linker import set_status as linker_set_status
@@ -511,11 +545,14 @@ def status(project: str, adr_name: str, target_status: str):
 # supersede
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
 @click.option("--old", "old_name", required=True, type=str, help="ADR filename being superseded.")
 @click.option("--summary", type=str, help="Summary of the new decision.")
-def supersede(project: str, old_name: str, summary: str | None):
+def supersede(project: str, old_name: str, summary: str | None) -> None:
     """Create a new ADR that supersedes an existing one."""
     from adrchive.drafter import draft_and_save
     from adrchive.indexer import write_index
@@ -562,12 +599,21 @@ def supersede(project: str, old_name: str, summary: str | None):
 # link
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
 @click.option("--from", "from_name", required=True, type=str, help="Source ADR filename.")
 @click.option("--to", "to_name", required=True, type=str, help="Target ADR filename.")
-@click.option("--type", "relation", required=True, type=str, help="Relationship type (e.g., relates-to, amends, enables).")
-def link(project: str, from_name: str, to_name: str, relation: str):
+@click.option(
+    "--type",
+    "relation",
+    required=True,
+    type=str,
+    help="Relationship type (e.g., relates-to, amends, enables).",
+)
+def link(project: str, from_name: str, to_name: str, relation: str) -> None:
     """Create a bidirectional link between two ADRs."""
     from adrchive.indexer import write_index
     from adrchive.linker import add_link
@@ -600,12 +646,14 @@ def link(project: str, from_name: str, to_name: str, relation: str):
 # audit
 # ---------------------------------------------------------------------------
 
+
 @cli.command()
-@click.option("--project", default=".", type=click.Path(exists=True), help="Project root directory.")
-def audit(project: str):
+@click.option(
+    "--project", default=".", type=click.Path(exists=True), help="Project root directory."
+)
+def audit(project: str) -> None:
     """Scan codebase for undocumented decisions and draft ADRs interactively."""
     from adrchive.auditor import (
-        Gap,
         GapResponse,
         draft_from_responses,
         get_existing_decisions,
@@ -672,6 +720,7 @@ def audit(project: str):
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _resolve_adr_path(name: str, config: Config) -> Path | None:
     """Find an ADR file by name in the ADR dir or drafts dir."""
     for directory in [config.adr_path, config.draft_path]:
@@ -684,18 +733,19 @@ def _resolve_adr_path(name: str, config: Config) -> Path | None:
 SESSION_STATE_DIR = Path.home() / ".adrchive" / "sessions"
 
 
-def _load_session_state(session_id: str) -> dict:
+def _load_session_state(session_id: str) -> dict[str, Any]:
     """Load session state from the state file."""
     state_file = SESSION_STATE_DIR / f"{session_id}.json"
     if state_file.is_file():
         try:
-            return json.loads(state_file.read_text())
+            result: dict[str, Any] = json.loads(state_file.read_text())
+            return result
         except (json.JSONDecodeError, OSError):
             return {}
     return {}
 
 
-def _save_session_state(session_id: str, state: dict) -> None:
+def _save_session_state(session_id: str, state: dict[str, Any]) -> None:
     """Save session state to the state file."""
     SESSION_STATE_DIR.mkdir(parents=True, exist_ok=True)
     state_file = SESSION_STATE_DIR / f"{session_id}.json"

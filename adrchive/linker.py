@@ -8,7 +8,6 @@ import yaml
 
 from adrchive.templates import parse_frontmatter
 
-
 # Forward → reverse relationship mapping
 REVERSE_RELATIONS = {
     "supersedes": "superseded-by",
@@ -148,9 +147,10 @@ def set_status(path: Path, target_status: str) -> None:
     current = fm.get("status", "draft")
 
     if not validate_transition(current, target_status):
+        allowed = VALID_TRANSITIONS.get(current, set()) or "none (terminal state)"
         raise ValueError(
             f"Cannot transition from {current!r} to {target_status!r}. "
-            f"Allowed transitions from {current!r}: {VALID_TRANSITIONS.get(current, set()) or 'none (terminal state)'}"
+            f"Allowed transitions from {current!r}: {allowed}"
         )
 
     fm["status"] = target_status

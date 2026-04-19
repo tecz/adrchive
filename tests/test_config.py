@@ -1,10 +1,8 @@
 """Tests for adrchive.config."""
 
-from pathlib import Path
-
 import yaml
 
-from adrchive.config import Config, load_config, DEFAULTS
+from adrchive.config import DEFAULTS, load_config
 
 
 def test_defaults_when_no_config_file(tmp_path):

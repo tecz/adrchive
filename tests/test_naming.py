@@ -2,7 +2,13 @@
 
 from datetime import date
 
-from adrchive.naming import slugify, adr_filename, draft_filename, resolve_collision, promoted_filename
+from adrchive.naming import (
+    adr_filename,
+    draft_filename,
+    promoted_filename,
+    resolve_collision,
+    slugify,
+)
 
 
 class TestSlugify:
@@ -67,6 +73,7 @@ class TestResolveCollision:
 
     def test_nonexistent_directory(self):
         from pathlib import Path
+
         result = resolve_collision("test.md", Path("/nonexistent/path"))
         assert result == "test.md"
 

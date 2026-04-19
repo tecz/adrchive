@@ -1,7 +1,6 @@
 """Integration tests for Phase 4 — Claude Code integration."""
 
 import json
-import os
 import stat
 
 from click.testing import CliRunner
@@ -12,16 +11,19 @@ from adrchive.cli import cli
 class TestHookScript:
     def test_hook_script_exists(self):
         from pathlib import Path
+
         hook = Path(__file__).parent.parent / "adrchive" / "hooks" / "stop-hook.sh"
         assert hook.is_file()
 
     def test_hook_script_is_executable(self):
         from pathlib import Path
+
         hook = Path(__file__).parent.parent / "adrchive" / "hooks" / "stop-hook.sh"
         assert hook.stat().st_mode & stat.S_IXUSR
 
     def test_hook_script_content(self):
         from pathlib import Path
+
         hook = Path(__file__).parent.parent / "adrchive" / "hooks" / "stop-hook.sh"
         content = hook.read_text()
         assert "adrchive auto" in content
@@ -32,11 +34,13 @@ class TestHookScript:
 class TestSkillFile:
     def test_skill_file_exists(self):
         from pathlib import Path
+
         skill = Path(__file__).parent.parent / "adrchive" / "skill" / "SKILL.md"
         assert skill.is_file()
 
     def test_skill_has_frontmatter(self):
         from pathlib import Path
+
         skill = Path(__file__).parent.parent / "adrchive" / "skill" / "SKILL.md"
         content = skill.read_text()
         assert content.startswith("---")
@@ -45,12 +49,14 @@ class TestSkillFile:
 
     def test_skill_references_drafter_instructions(self):
         from pathlib import Path
+
         skill = Path(__file__).parent.parent / "adrchive" / "skill" / "SKILL.md"
         content = skill.read_text()
         assert "drafter-instructions.md" in content
 
     def test_skill_has_key_instructions(self):
         from pathlib import Path
+
         skill = Path(__file__).parent.parent / "adrchive" / "skill" / "SKILL.md"
         content = skill.read_text()
         assert "$ARGUMENTS" in content
@@ -60,7 +66,10 @@ class TestSkillFile:
 
     def test_drafter_instructions_exists(self):
         from pathlib import Path
-        instructions = Path(__file__).parent.parent / "adrchive" / "skill" / "drafter-instructions.md"
+
+        instructions = (
+            Path(__file__).parent.parent / "adrchive" / "skill" / "drafter-instructions.md"
+        )
         assert instructions.is_file()
         content = instructions.read_text()
         assert "MADR 4.0" in content
@@ -114,7 +123,9 @@ class TestInitWithHooksCommandMode:
 
     def test_creates_hook_script(self, tmp_path):
         runner = CliRunner()
-        result = runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"])
+        result = runner.invoke(
+            cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"]
+        )
 
         assert result.exit_code == 0
 
@@ -125,7 +136,9 @@ class TestInitWithHooksCommandMode:
 
     def test_command_hook_config(self, tmp_path):
         runner = CliRunner()
-        result = runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"])
+        result = runner.invoke(
+            cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"]
+        )
 
         assert result.exit_code == 0
         assert "ANTHROPIC_API_KEY" in result.output
@@ -140,7 +153,9 @@ class TestInitWithHooksCommandMode:
     def test_does_not_duplicate_command_hook(self, tmp_path):
         runner = CliRunner()
         runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"])
-        result = runner.invoke(cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"])
+        result = runner.invoke(
+            cli, ["init", "--project", str(tmp_path), "--hooks", "--mode", "command"]
+        )
 
         assert "already configured" in result.output
         config = json.loads((tmp_path / ".claude" / "settings.json").read_text())
@@ -157,9 +172,7 @@ class TestInitWithHooksShared:
         claude_dir.mkdir()
         existing = {
             "permissions": {"allow": ["Bash"]},
-            "hooks": {
-                "PreToolUse": [{"hooks": [{"type": "command", "command": "echo test"}]}]
-            }
+            "hooks": {"PreToolUse": [{"hooks": [{"type": "command", "command": "echo test"}]}]},
         }
         (claude_dir / "settings.json").write_text(json.dumps(existing))
 

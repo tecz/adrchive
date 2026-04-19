@@ -1,9 +1,7 @@
 """Tests for adrchive.drafter."""
 
-from pathlib import Path
-
-from adrchive.drafter import draft_adr, draft_and_save, _build_user_prompt
 from adrchive.config import Config
+from adrchive.drafter import _build_user_prompt, draft_adr, draft_and_save
 
 
 class TestBuildUserPrompt:
@@ -13,7 +11,9 @@ class TestBuildUserPrompt:
         assert "Chose Redis for caching" in prompt
 
     def test_includes_transcript_context(self):
-        prompt = _build_user_prompt("Use Redis", "Summary", "USER: Why Redis?\nASSISTANT: Because...")
+        prompt = _build_user_prompt(
+            "Use Redis", "Summary", "USER: Why Redis?\nASSISTANT: Because..."
+        )
         assert "Transcript context" in prompt
         assert "Why Redis?" in prompt
 

@@ -74,7 +74,7 @@ def draft_adr(
         messages=[{"role": "user", "content": user_content}],
     )
 
-    return response.content[0].text
+    return response.content[0].text  # type: ignore[union-attr]
 
 
 def draft_and_save(
@@ -112,7 +112,7 @@ def _build_user_prompt(
 ) -> str:
     """Build the user message for the drafter API call."""
     parts = [
-        f"Write an ADR for the following decision:\n",
+        "Write an ADR for the following decision:\n",
         f"**Title**: {title}\n",
         f"**Summary**: {summary}\n",
     ]

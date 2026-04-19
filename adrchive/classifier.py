@@ -10,7 +10,6 @@ import anthropic
 from adrchive.config import Config
 from adrchive.transcript import Message
 
-
 SYSTEM_PROMPT = """\
 You are an architectural decision classifier. Your job is to analyze coding \
 session transcripts and identify architecturally significant decisions.
@@ -82,12 +81,14 @@ def classify(messages: list[Message], config: Config) -> list[Decision]:
         messages=[
             {
                 "role": "user",
-                "content": f"Analyze this transcript for architectural decisions:\n\n{transcript_text}",
+                "content": (
+                    f"Analyze this transcript for architectural decisions:\n\n{transcript_text}"
+                ),
             }
         ],
     )
 
-    raw_text = response.content[0].text
+    raw_text = response.content[0].text  # type: ignore[union-attr]
     decisions = _parse_response(raw_text)
 
     return [d for d in decisions if d.confidence >= config.min_confidence]
@@ -113,7 +114,7 @@ def _parse_response(text: str) -> list[Decision]:
     if text.startswith("```"):
         # Strip ```json or ``` prefix and trailing ```
         lines = text.split("\n")
-        lines = [l for l in lines if not l.strip().startswith("```")]
+        lines = [line for line in lines if not line.strip().startswith("```")]
         text = "\n".join(lines)
 
     try:
