@@ -19,26 +19,84 @@ pipx install adrchive
 ```bash
 # Initialize adrchive in your project
 cd your-project
-adrchive init
-
-# With Claude Code hook auto-setup (works with Claude Max plans — no API key needed)
 adrchive init --hooks
+```
 
-# Or with API key mode (separate Anthropic API billing)
+That's it. adrchive will now detect architectural decisions during your Claude Code sessions and draft ADRs automatically. Drafts land in `doc/adr/drafts/` for your review.
+
+## How It Works
+
+Every ADR follows the same lifecycle, regardless of how it's created:
+
+```
+Create draft  -->  Human review  -->  Promote to canonical ADR
+```
+
+There are three ways to create drafts:
+
+### 1. Automatic Detection (Claude Code Hook)
+
+When configured with `--hooks`, adrchive watches your Claude Code sessions and drafts ADRs when it detects architectural decisions. Two modes:
+
+**Agent mode** (default, no API key needed):
+```bash
+adrchive init --hooks
+```
+A Claude subagent reviews the recent conversation for architectural decisions. Uses your existing Claude Max plan — no separate API billing.
+
+**Command mode** (requires `ANTHROPIC_API_KEY`):
+```bash
 adrchive init --hooks --mode command
+```
+A Python process applies tiered gating (file size delta → message count → Haiku classifier) before drafting via Sonnet. More efficient for high-volume sessions since the first two tiers are free and instant.
 
-# Manually draft an ADR via /adr slash command in Claude Code
-# Or from the CLI (requires API key):
+### 2. `/adr` Slash Command (Mid-Session)
+
+While working in Claude Code, type the slash command with a summary of the decision:
+
+```
+/adr Chose Redis over Memcached for session caching because of pub/sub support
+```
+
+Claude drafts the ADR directly using the full conversation context — the highest quality path since it was part of the discussion. The draft is saved to `doc/adr/drafts/` for your review.
+
+### 3. CLI Draft (Manual)
+
+Create a draft from the command line (requires `ANTHROPIC_API_KEY`):
+
+```bash
 adrchive draft --summary "Chose Redis over Memcached for session caching due to pub/sub support"
+adrchive draft --transcript /path/to/session.jsonl
+```
 
-# Review and promote a draft
+### Reviewing and Promoting Drafts
+
+All three paths produce drafts in `doc/adr/drafts/`. Review them, edit as needed, then promote:
+
+```bash
+# Interactive selection from available drafts
 adrchive promote
 
-# Scan codebase for undocumented decisions (requires API key)
+# Promote a specific draft
+adrchive promote --draft DRAFT-use-redis.md
+
+# Promote as rejected (to record why a decision was considered but not adopted)
+adrchive promote --draft DRAFT-use-redis.md --status rejected
+```
+
+Promotion moves the draft to `doc/adr/` with a datestamped filename (e.g., `20260416-use-redis.md`), updates the status, and regenerates the index.
+
+### Audit Mode
+
+For codebases that predate adrchive:
+
+```bash
 adrchive audit
 ```
 
-### API Key
+Scans dependency manifests, schema files, Dockerfiles, CI configs, and more. Identifies decisions implied by the code that have no ADR, then walks you through an interactive Q&A to fill in context.
+
+## API Key
 
 Some features require an `ANTHROPIC_API_KEY` (separate from a Claude Max subscription):
 
@@ -54,46 +112,6 @@ If you have an API key:
 ```bash
 export ANTHROPIC_API_KEY=your-key-here
 ```
-
-## How It Works
-
-### Automatic Mode (Claude Code Hook)
-
-When configured with `--hooks`, adrchive detects architectural decisions automatically after each Claude Code response. Two modes are available:
-
-**Agent mode** (default, no API key):
-```bash
-adrchive init --hooks
-```
-A Claude subagent reviews the recent conversation for architectural decisions. If found, it drafts ADRs directly. Uses your existing Claude Max plan — no separate API billing.
-
-**Command mode** (requires `ANTHROPIC_API_KEY`):
-```bash
-adrchive init --hooks --mode command
-```
-A Python process applies tiered gating (file size delta → message count → Haiku classifier) before drafting via Sonnet. More efficient for high-volume sessions since the first two tiers are free and instant.
-
-In both modes, drafts are never canonical — they require human review before promotion.
-
-### Manual Mode (`/adr` Slash Command)
-
-Mid-session in Claude Code:
-
-```
-/adr Chose Redis over Memcached for session caching because of pub/sub support
-```
-
-Claude drafts the ADR directly using the full conversation context — the highest quality path since it was part of the discussion.
-
-### Audit Mode
-
-For codebases that predate adrchive:
-
-```bash
-adrchive audit
-```
-
-Scans dependency manifests, schema files, Dockerfiles, CI configs, and more. Identifies decisions implied by the code that have no ADR, then walks you through an interactive Q&A to fill in context.
 
 ## CLI Reference
 
@@ -245,7 +263,7 @@ suggested_tags:                           # project-specific tag vocabulary
 ## Development
 
 ```bash
-git clone https://github.com/teczerniec/adrchive.git
+git clone https://github.com/tecz/adrchive.git
 cd adrchive
 python3 -m venv .venv
 source .venv/bin/activate
@@ -255,4 +273,4 @@ pytest
 
 ## License
 
-MIT
+MIT - see [LICENSE](LICENSE) for details.
